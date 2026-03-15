@@ -56,18 +56,20 @@ type RedisDB struct {
 // Miniredis is a Redis server implementation.
 type Miniredis struct {
 	sync.Mutex
-	srv         *server.Server
-	port        int
-	passwords   map[string]string // username password
-	dbs         map[int]*RedisDB
-	selectedDB  int               // DB id used in the direct Get(), Set() &c.
-	scripts     map[string]string // sha1 -> lua src
-	signal      *sync.Cond
-	now         time.Time // time.Now() if not set.
-	subscribers map[*Subscriber]struct{}
-	rand        *rand.Rand
-	Ctx         context.Context
-	CtxCancel   context.CancelFunc
+	srv               *server.Server
+	port              int
+	passwords         map[string]string // username password
+	dbs               map[int]*RedisDB
+	selectedDB        int // DB id used in the direct Get(), Set() &c.
+	scripts           map[string]string // sha1 -> lua src
+	functionLibraries map[string]*functionLibrary
+	functionByName    map[string]*functionDefinition
+	signal            *sync.Cond
+	now               time.Time // time.Now() if not set.
+	subscribers       map[*Subscriber]struct{}
+	rand              *rand.Rand
+	Ctx               context.Context
+	CtxCancel         context.CancelFunc
 }
 
 type txCmd func(*server.Peer, *connCtx)
@@ -94,9 +96,11 @@ type connCtx struct {
 // NewMiniRedis makes a new, non-started, Miniredis object.
 func NewMiniRedis() *Miniredis {
 	m := Miniredis{
-		dbs:         map[int]*RedisDB{},
-		scripts:     map[string]string{},
-		subscribers: map[*Subscriber]struct{}{},
+		dbs:               map[int]*RedisDB{},
+		scripts:           map[string]string{},
+		functionLibraries: map[string]*functionLibrary{},
+		functionByName:    map[string]*functionDefinition{},
+		subscribers:       map[*Subscriber]struct{}{},
 	}
 	m.Ctx, m.CtxCancel = context.WithCancel(context.Background())
 	m.signal = sync.NewCond(&m)
@@ -224,6 +228,7 @@ func (m *Miniredis) start(s *server.Server) error {
 	commandsStream(m)
 	commandsTransaction(m)
 	commandsScripting(m)
+	commandsFunctions(m)
 	commandsGeo(m)
 	commandsCluster(m)
 	commandsHll(m)

@@ -46,10 +46,13 @@ const (
 	msgNegativeKeysNumber   = "ERR Number of keys can't be negative"
 	msgFScriptUsage         = "ERR unknown subcommand or wrong number of arguments for '%s'. Try SCRIPT HELP."
 	msgFScriptUsageSimple   = "ERR unknown subcommand '%s'. Try SCRIPT HELP."
+	msgFFunctionUsage       = "ERR unknown subcommand or wrong number of arguments for '%s'. Try FUNCTION HELP."
+	msgFFunctionUsageSimple = "ERR unknown subcommand '%s'. Try FUNCTION HELP."
 	msgFPubsubUsage         = "ERR unknown subcommand or wrong number of arguments for '%s'. Try PUBSUB HELP."
 	msgFPubsubUsageSimple   = "ERR unknown subcommand '%s'. Try PUBSUB HELP."
 	msgFObjectUsage         = "ERR unknown subcommand '%s'. Try OBJECT HELP."
 	msgScriptFlush          = "ERR SCRIPT FLUSH only support SYNC|ASYNC option"
+	msgFunctionFlush        = "ERR FUNCTION FLUSH only support SYNC|ASYNC option"
 	msgSingleElementPair    = "ERR INCR option supports a single increment-element pair"
 	msgGTLTandNX            = "ERR GT, LT, and/or NX options at the same time are not compatible"
 	msgInvalidStreamID      = "ERR Invalid stream ID specified as stream command argument"
@@ -74,6 +77,8 @@ const (
 	msgMandatoryArgument    = "ERR Mandatory argument %s is missing or not at the right position"
 	msgGTandLT              = "ERR GT and LT options at the same time are not compatible"
 	msgNXandXXGTLT          = "ERR NX and XX, GT or LT options at the same time are not compatible"
+	msgNoFunctionFound      = "ERR Function not found"
+	msgNoLibraryFound       = "ERR Library not found"
 )
 
 func errWrongNumber(cmd string) string {

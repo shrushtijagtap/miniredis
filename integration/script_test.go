@@ -63,6 +63,67 @@ func TestScript(t *testing.T) {
 		})
 	})
 
+	t.Run("FUNCTION", func(t *testing.T) {
+		testRaw(t, func(c *client) {
+			library := `#!lua name=mylib
+redis.register_function('echo', function(keys, args)
+  return {keys[1], args[1]}
+end)
+
+redis.register_function({
+  function_name='sum',
+  description='sum two ints',
+  callback=function(keys, args)
+    return tonumber(args[1]) + tonumber(args[2])
+  end,
+})
+`
+
+			c.Do("FUNCTION", "FLUSH")
+			c.Do("FUNCTION", "LOAD", library)
+			c.DoLoosely("FUNCTION", "LIST")
+			c.DoLoosely("FUNCTION", "LIST", "WITHCODE")
+
+			c.Do("FCALL", "echo", "1", "key1", "arg1")
+			c.Do("FCALL", "sum", "0", "40", "2")
+
+			replaced := `#!lua name=mylib
+redis.register_function('sum', function(keys, args)
+  return tonumber(args[1]) - tonumber(args[2])
+end)
+`
+			c.Do("FUNCTION", "LOAD", "REPLACE", replaced)
+			c.Do("FCALL", "sum", "0", "44", "2")
+
+			c.Error("Function not found", "FCALL", "echo", "0")
+			c.Do("FUNCTION", "DELETE", "mylib")
+			c.Error("Library not found", "FUNCTION", "DELETE", "mylib")
+			c.Error("Function not found", "FCALL", "sum", "0", "1", "1")
+
+			rwlib := `#!lua name=rwlib
+redis.register_function('setv', function(keys, args)
+  return redis.call('SET', keys[1], args[1])
+end)
+`
+			rolib := `#!lua name=rolib
+redis.register_function('getv', function(keys, args)
+  return redis.call('GET', keys[1])
+end)
+`
+
+			c.Do("FUNCTION", "LOAD", rwlib)
+			c.Do("FUNCTION", "LOAD", rolib)
+			c.Error("Write commands are not allowed", "FCALL_RO", "setv", "1", "foo", "bar")
+			c.Do("SET", "foo", "bar")
+			c.Do("FCALL_RO", "getv", "1", "foo")
+
+			c.Do("FUNCTION", "FLUSH")
+			c.Do("FUNCTION", "FLUSH", "ASYNC")
+			c.Do("FUNCTION", "FLUSH", "SYNC")
+			c.Error("Function not found", "FCALL", "sum", "0", "1", "1")
+		})
+	})
+
 	t.Run("EVALSHA", func(t *testing.T) {
 		sha1 := "1fa00e76656cc152ad327c13fe365858fd7be306" // "return 42"
 		sha2 := "bfbf458525d6a0b19200bfd6db3af481156b367b" // keys[1], argv[1]
